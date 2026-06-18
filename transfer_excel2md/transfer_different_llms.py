@@ -8,7 +8,7 @@ Sheets used:
     - deepseek3.2 实验数据（global）            -> deepseek 3.2 (baseline)
 
 Outputs 3 LLMs × 9 algorithms. Values are taken from the VersionRAG dataset.
-Rows: accuracy, token/query. Missing values are filled with 0.
+Rows: accuracy, token/query, second/query. Missing values are filled with 0.
 
 Dependencies:
     pip install python-calamine
@@ -59,7 +59,7 @@ METHOD_NAME_MAP = {
 }
 
 SHEETS = [
-    ("deepseek3.2 实验数据（global）(变化LLM)", {"dataset": 3, "accuracy": 6, "token": 8}),
+    ("deepseek3.2 实验数据（global）(变化LLM)", {"dataset": 3, "accuracy": 6, "time": 7, "token": 8}),
 ]
 
 
@@ -119,6 +119,13 @@ def fmt_token(value) -> str:
     return f"{int(round(num)):d}"
 
 
+def fmt_time(value) -> str:
+    num = parse_number(value)
+    if num == 0:
+        return "0"
+    return f"{num:.2f}"
+
+
 def read_blocks(rows: list[list]):
     """Split rows into per-method blocks."""
     blocks: list[tuple[str, list[list]]] = []
@@ -167,7 +174,7 @@ def main() -> int:
 
     # data[llm][method] -> metrics
     data: dict[str, dict[str, dict[str, str]]] = {
-        llm: {method: {"accuracy": "0", "token": "0"} for method in METHOD_NAME_MAP.values()}
+        llm: {method: {"accuracy": "0", "token": "0", "time": "0"} for method in METHOD_NAME_MAP.values()}
         for llm in LLM_ORDER
     }
 
@@ -204,6 +211,7 @@ def main() -> int:
                 if normalize(ds_raw) != target_norm:
                     continue
                 data[llm_name][method_name]["accuracy"] = fmt_accuracy(row[cols["accuracy"]])
+                data[llm_name][method_name]["time"] = fmt_time(row[cols["time"]])
                 data[llm_name][method_name]["token"] = fmt_token(row[cols["token"]])
 
     # Write markdown.
@@ -216,7 +224,7 @@ def main() -> int:
         lines.append("\n")  # blank line before table
         lines.append("|" + "|".join([""] + method_headers) + "|\n")
         lines.append("|" + "|".join(["---"] * (len(method_headers) + 1)) + "|\n")
-        for metric, label in (("accuracy", "accuracy"), ("token", "token/query")):
+        for metric, label in (("accuracy", "accuracy"), ("time", "second/query"), ("token", "token/query")):
             cells = [label] + [data[llm][m][metric] for m in method_headers]
             lines.append("|" + "|".join(cells) + "|\n")
         lines.append("\n")

@@ -3,7 +3,7 @@
 绘制 Impact of Slice Size 折线图
 1行 × 3列（仅 VersionRAG）
 列：Accuracy (%), Token / Query, Time(s) / Query
-每条线代表一种方法，随 slice_size=500/1000/2000 变化
+每条线代表一种方法，随 slice_size=100/1000/10000 变化
 """
 
 import matplotlib.pyplot as plt
@@ -15,6 +15,12 @@ import os
 plt.rcParams['font.family'] = 'serif'
 plt.rcParams['font.serif'] = ['Times New Roman']
 plt.rcParams['axes.unicode_minus'] = False
+
+# 关键：设置 mathtext 使用自定义字体
+plt.rcParams['mathtext.fontset'] = 'custom'
+plt.rcParams['mathtext.rm'] = 'Times New Roman'          # 罗马体
+plt.rcParams['mathtext.it'] = 'Times New Roman:italic'   # 斜体
+plt.rcParams['mathtext.bf'] = 'Times New Roman:bold'     # 粗体
 
 
 def align_ticks_with_limits(ax, axis='y', nbins=5, start_at_zero=True):
@@ -94,12 +100,17 @@ def parse_impact_param(path, known_conditions):
 # ==================== 数据定义 ====================
 
 DATA_PATH = 'original_data/impact_of_slice_size.md'
-CONDITIONS = ['slice_size=500', 'slice_size=1000', 'slice_size=2000']
+CONDITIONS = ['slice_size=100', 'slice_size=1000', 'slice_size=10000']
 (methods, conditions, datasets, accuracy,
  token_per_query, time_per_query) = parse_impact_param(DATA_PATH, CONDITIONS)
 
+# 只保留在三个选定条件下都有数据的方法（过滤掉中间值对应的临时方法名）
+methods = [m for m in methods if all((m, c) in accuracy for c in conditions)]
+
 x_positions = np.arange(len(conditions))
-x_labels = ['500', '1000', '2000']
+x_labels = [r'Lim.=$10^{2}$',
+            r'Lim.=$10^{3}$',
+            r'Lim.=$10^{4}$']
 
 
 def format_k(x, pos):

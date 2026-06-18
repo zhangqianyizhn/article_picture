@@ -3,7 +3,7 @@
 绘制 Impact of Top-k 折线图
 1行 × 3列（仅 VersionRAG）
 列：Accuracy (%), Token / Query, Time(s) / Query
-每条线代表一种方法，随 topk=5/10/20 变化
+每条线代表一种方法，随 topk=1/10/100 变化
 """
 
 import matplotlib.pyplot as plt
@@ -94,12 +94,15 @@ def parse_impact_param(path, known_conditions):
 # ==================== 数据定义 ====================
 
 DATA_PATH = 'original_data/impact_of_topk.md'
-CONDITIONS = ['topk=5', 'topk=10', 'topk=20']
+CONDITIONS = ['topk=1', 'topk=10', 'topk=100']
 (methods, conditions, datasets, accuracy,
  token_per_query, time_per_query) = parse_impact_param(DATA_PATH, CONDITIONS)
 
+# 只保留在三个选定条件下都有数据的方法（过滤掉中间值对应的临时方法名）
+methods = [m for m in methods if all((m, c) in accuracy for c in conditions)]
+
 x_positions = np.arange(len(conditions))
-x_labels = ['K=5', 'K=10', 'K=20']
+x_labels = ['K=1', 'K=10', 'K=100']
 
 
 def format_k(x, pos):

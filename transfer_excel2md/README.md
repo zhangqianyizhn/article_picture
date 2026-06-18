@@ -86,7 +86,7 @@
 
 - 3 种大模型：`Seed-2.0-pro`、`GLM4.7`、`GPT5.5`
 - 每个大模型一个表格，列是 9 种算法
-- 2 行指标：`accuracy`、`token/query`
+- 3 行指标：`accuracy`、`second/query`、`token/query`
 - 默认使用 `VersionRAG` 数据集；如需改用其他数据集，修改脚本顶部的 `TARGET_DATASET`
 - 缺失值用 `0` 填充
 

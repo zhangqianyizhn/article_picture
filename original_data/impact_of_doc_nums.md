@@ -52,9 +52,9 @@ vikingrag-r_per_query
 
 ||VersionRAG|
 |---|---|
-|accuracy|0|
-|token/query|0|
-|second/query|0|
+|accuracy|0.8525|
+|token/query|18282|
+|second/query|30.90|
 
 vikingrag-r_50%
 
@@ -76,9 +76,9 @@ vikingrag-rc_per_query
 
 ||VersionRAG|
 |---|---|
-|accuracy|0|
-|token/query|0|
-|second/query|0|
+|accuracy|0.83|
+|token/query|11415|
+|second/query|11.70|
 
 vikingrag-rc_50%
 
