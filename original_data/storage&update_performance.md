@@ -1,52 +1,101 @@
-# Storage and update performance 
+# Storage and update performance
 
 deepread
 
-||FinanceBench|QASPER|SyllabusQA|LocoMo|NQ|HotpotQA|
+||FinanceBench|QASPER|SyllabusQA|LegalBench-cuad|VersionRAG|HotpotQA|
 |---|---|---|---|---|---|---|
-|insert time\(s\)/doc|45\.08|0\.84|0\.71|0\.77|0\.92|0\.9|
-|insert token/doc|44563|29948|26686 |26099 |43628 |49397 |
-|delete time\(s\)/doc|0|0|0|0|0|0|
+|insert time(s)/doc|104.84|5.98|10.16|14.65|46.64|1.61|
+|insert token/doc|139677|6130|5205|11799|19643|2476|
+|delete time(s)/doc|0.0007|0.0002|0.0002|0.0002|0.0002|0.0001|
 |delete token/doc|0|0|0|0|0|0|
-|retrieval memory\(MB\)|751|852|298|24|255|563|
+|Internal Mem. (MB)|2299|1102|827|1890|789|1087|
+|ExternalMem. (MB)|410|80|27|290|17|84|
+
+vikingrag
+
+||FinanceBench|QASPER|SyllabusQA|LegalBench-cuad|VersionRAG|HotpotQA|
+|---|---|---|---|---|---|---|
+|insert time(s)/doc|100.82|4.6|6.85|8.26|11.96|1.43|
+|insert token/doc|469319|25615|18129|50246|58557|7428|
+|delete time(s)/doc|0.0514|0.006|0.0063|0.0163|0.0139|0.004|
+|delete token/doc|0|0|0|0|0|0|
+|Internal Mem. (MB)|240|224|214|240|213|223|
+|ExternalMem. (MB)|258|74|12|220|16|84|
+
+vikingrag-r
+
+||FinanceBench|QASPER|SyllabusQA|LegalBench-cuad|VersionRAG|HotpotQA|
+|---|---|---|---|---|---|---|
+|insert time(s)/doc|100.82|4.6|6.85|8.26|11.96|1.43|
+|insert token/doc|469319|25615|18129|50246|58557|7428|
+|delete time(s)/doc|0.0514|0.006|0.0063|0.0163|0.0139|0.004|
+|delete token/doc|0|0|0|0|0|0|
+|Internal Mem. (MB)|240|224|214|240|213|223|
+|ExternalMem. (MB)|310|288|1506|468|58|120|
+
+vikingrag-rc
+
+||FinanceBench|QASPER|SyllabusQA|LegalBench-cuad|VersionRAG|HotpotQA|
+|---|---|---|---|---|---|---|
+|insert time(s)/doc|100.82|4.6|6.85|8.26|11.96|1.43|
+|insert token/doc|469319|25615|18129|50246|58557|7428|
+|delete time(s)/doc|0.0514|0.006|0.0063|0.0163|0.0139|0.004|
+|delete token/doc|0|0|0|0|0|0|
+|Internal Mem. (MB)|240|224|214|240|213|223|
+|ExternalMem. (MB)|310|288|1506|468|58|120|
 
 kohaku
 
-||FinanceBench|QASPER|SyllabusQA|LocoMo|NQ|HotpotQA|
+||FinanceBench|QASPER|SyllabusQA|LegalBench-cuad|VersionRAG|HotpotQA|
 |---|---|---|---|---|---|---|
-|insert time\(s\)/doc|38.52|0.72|0.65|0.68|0.81|0.78|
-|insert token/doc|42158|28763|25341|24789|41562|46893|
-|delete time\(s\)/doc|0|0|0|0|0|0|
+|insert time(s)/doc|56.64|3.16|5.25|9.65|13.96|0.83|
+|insert token/doc|165668|8124|6812|14099|22853|2965|
+|delete time(s)/doc|5.1604|0.4121|0.4646|0.5729|1.7265|0.0958|
 |delete token/doc|0|0|0|0|0|0|
-|retrieval memory\(MB\)|692|798|275|21|242|534|
-
-ov\-bot
-
-||FinanceBench|QASPER|SyllabusQA|LocoMo|NQ|HotpotQA|
-|---|---|---|---|---|---|---|
-|insert time\(s\)/doc|12.35|0.38|0.32|0.34|0.42|0.40|
-|insert token/doc|37892|25147|22356|21543|36521|40876|
-|delete time\(s\)/doc|0|0|0|0|0|0|
-|delete token/doc|0|0|0|0|0|0|
-|retrieval memory\(MB\)|462|538|185|13|158|362|
-
-ov\-non\-bot
-
-||FinanceBench|QASPER|SyllabusQA|LocoMo|NQ|HotpotQA|
-|---|---|---|---|---|---|---|
-|insert time\(s\)/doc|15.67|0.45|0.38|0.41|0.51|0.48|
-|insert token/doc|39245|26389|23567|22781|37854|42345|
-|delete time\(s\)/doc|0|0|0|0|0|0|
-|delete token/doc|0|0|0|0|0|0|
-|retrieval memory\(MB\)|512|592|205|17|182|398|
+|Internal Mem. (MB)|907|916|977|911|934|929|
+|ExternalMem. (MB)|2547|677|186|1961|365|591|
 
 lightRAG
 
-||FinanceBench|QASPER|SyllabusQA|LocoMo|NQ|HotpotQA|
+||FinanceBench|QASPER|SyllabusQA|LegalBench-cuad|VersionRAG|HotpotQA|
 |---|---|---|---|---|---|---|
-|insert time\(s\)/doc|5.23|0.16|0.13|0.14|0.19|0.17|
-|insert token/doc|32547|20892|18345|17562|30678|34892|
-|delete time\(s\)/doc|0.01|0.16|0.05|0.24|0.006|0.013|
-|delete token/doc|2353|789|1328|6782|980|2211|
-|retrieval memory\(MB\)|295|362|128|11|105|235|
+|insert time(s)/doc|0.0|66.64|55.6|0.0|218.26|0.0|
+|insert token/doc|0|75182|56107|0|186215|0|
+|delete time(s)/doc|0.0|73.6904|18.8095|0.0|81.0588|0.0|
+|delete token/doc|0|29874|7811|0|27136|0|
+|Internal Mem. (MB)|0|780|777|0|777|0|
+|ExternalMem. (MB)|0|1072|225|0|195|0|
+
+hippoRAG2
+
+||FinanceBench|QASPER|SyllabusQA|LegalBench-cuad|VersionRAG|HotpotQA|
+|---|---|---|---|---|---|---|
+|insert time(s)/doc|0.0|81.1|66.46|0.0|144.62|0.0|
+|insert token/doc|0|23924|18375|0|46511|8920|
+|delete time(s)/doc|0.0|13.5979|2.1562|0.0|0.0224|0.0|
+|delete token/doc|0|0|0|0|0|0|
+|Internal Mem. (MB)|0|3392|1961|0|1614|0|
+|ExternalMem. (MB)|0|875|162|0|21|0|
+
+langchain-sql-agent
+
+||FinanceBench|QASPER|SyllabusQA|LegalBench-cuad|VersionRAG|HotpotQA|
+|---|---|---|---|---|---|---|
+|insert time(s)/doc|27.4|0.0|0.0|0.01|0.03|0.0|
+|insert token/doc|0|0|0|0|0|0|
+|delete time(s)/doc|0.0087|0.0027|0.001|0.0012|0.0011|0.0023|
+|delete token/doc|0|0|0|0|0|0|
+|Internal Mem. (MB)|642|643|642|642|643|643|
+|ExternalMem. (MB)|85|15|2|61|4|17|
+
+naiveRAG
+
+||FinanceBench|QASPER|SyllabusQA|LegalBench-cuad|VersionRAG|HotpotQA|
+|---|---|---|---|---|---|---|
+|insert time(s)/doc|38.49|0.26|0.19|1.23|0.76|0.07|
+|insert token/doc|104562|5368|3819|11621|13335|1444|
+|delete time(s)/doc|0.6118|0.0913|0.0092|0.3198|0.0605|0.088|
+|delete token/doc|0|0|0|0|0|0|
+|Internal Mem. (MB)|475|297|269|381|281|307|
+|ExternalMem. (MB)|180|32|5|113|18|31|
 

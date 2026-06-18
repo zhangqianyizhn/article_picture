@@ -1,97 +1,122 @@
 # Impact of topk
 
-ov\_bot\_topk=5
+vikingrag_topk=1
 
-||FinanceBench|QASPER|
-|---|---|---|
-|accuracy|0\.82|0\.806|
-|token/query|46867|31596|
-|second/query|73\.6|52\.8|
+||VersionRAG|
+|---|---|
+|accuracy|0.745|
+|token/query|25807|
+|second/query|46.10|
 
-ov\_bot\_topk=10
+vikingrag_topk=5
 
-||FinanceBench|QASPER|
-|---|---|---|
-|accuracy|0\.827|0\.809|
-|token/query|47000|35600|
-|second/query|62\.0|53\.0|
+||VersionRAG|
+|---|---|
+|accuracy|0.8575|
+|token/query|27787|
+|second/query|41.30|
 
-ov\_bot\_topk=20
+vikingrag_topk=10
 
-||FinanceBench|QASPER|
-|---|---|---|
-|accuracy|0\.833|0\.812|
-|token/query|47292|39843|
-|second/query|51\.7|53\.2|
+||VersionRAG|
+|---|---|
+|accuracy|0.8375|
+|token/query|30256|
+|second/query|40.30|
 
-ov\_bot\_r\_topk=5
+vikingrag_topk=20
 
-||FinanceBench|QASPER|
-|---|---|---|
-|accuracy|0\.872|0\.808|
-|token/query|17788|16799|
-|second/query|32\.7|28\.3|
+||VersionRAG|
+|---|---|
+|accuracy|0.81|
+|token/query|38183|
+|second/query|42.10|
 
-ov\_bot\_r\_topk=10
+vikingrag_topk=100
 
-||FinanceBench|QASPER|
-|---|---|---|
-|accuracy|0\.867|0\.806|
-|token/query|18800|20400|
-|second/query|32\.0|31\.0|
+||VersionRAG|
+|---|---|
+|accuracy|0.8475|
+|token/query|101416|
+|second/query|50.20|
 
-ov\_bot\_r\_topk=20
+vikingrag-r_topk=1
 
-||FinanceBench|QASPER|
-|---|---|---|
-|accuracy|0\.86|0\.804|
-|token/query|19826|24230|
-|second/query|31\.6|34\.0|
+||VersionRAG|
+|---|---|
+|accuracy|0.785|
+|token/query|25596|
+|second/query|41.90|
 
-ov\_bot\_c\_topk=5
+vikingrag-r_topk=5
 
-||FinanceBench|QASPER|
-|---|---|---|
-|accuracy|0\.815|0\.802|
-|token/query|46000|30800|
-|second/query|68\.0|51\.5|
+||VersionRAG|
+|---|---|
+|accuracy|0.8675|
+|token/query|19958|
+|second/query|31.40|
 
-ov\_bot\_c\_topk=10
+vikingrag-r_topk=10
 
-||FinanceBench|QASPER|
-|---|---|---|
-|accuracy|0\.822|0\.806|
-|token/query|46500|35200|
-|second/query|60\.0|52\.0|
+||VersionRAG|
+|---|---|
+|accuracy|0.87|
+|token/query|27589|
+|second/query|37.40|
 
-ov\_bot\_c\_topk=20
+vikingrag-r_topk=20
 
-||FinanceBench|QASPER|
-|---|---|---|
-|accuracy|0\.830|0\.810|
-|token/query|47000|39500|
-|second/query|55\.0|52\.5|
+||VersionRAG|
+|---|---|
+|accuracy|0.845|
+|token/query|26474|
+|second/query|33.90|
 
-ov\_bot\_rc\_topk=5
+vikingrag-r_topk=100
 
-||FinanceBench|QASPER|
-|---|---|---|
-|accuracy|0\.865|0\.805|
-|token/query|18500|16200|
-|second/query|31\.0|27\.5|
+||VersionRAG|
+|---|---|
+|accuracy|0.8825|
+|token/query|52893|
+|second/query|42.10|
 
-ov\_bot\_rc\_topk=10
+vikingrag-rc_topk=1
 
-||FinanceBench|QASPER|
-|---|---|---|
-|accuracy|0\.858|0\.804|
-|token/query|19200|19800|
-|second/query|30\.5|30\.5|
+||VersionRAG|
+|---|---|
+|accuracy|0.7625|
+|token/query|16634|
+|second/query|19.30|
 
-ov\_bot\_rc\_topk=20
+vikingrag-rc_topk=5
 
-||FinanceBench|QASPER|
-|---|---|---|
-|accuracy|0\.852|0\.803|
-|token/query|20000|23800|
-|second/query|30\.0|33\.5|
+||VersionRAG|
+|---|---|
+|accuracy|0.795|
+|token/query|15758|
+|second/query|14.50|
+
+vikingrag-rc_topk=10
+
+||VersionRAG|
+|---|---|
+|accuracy|0.8025|
+|token/query|19029|
+|second/query|15.80|
+
+vikingrag-rc_topk=20
+
+||VersionRAG|
+|---|---|
+|accuracy|0.8025|
+|token/query|18179|
+|second/query|13.00|
+
+vikingrag-rc_topk=100
+
+||VersionRAG|
+|---|---|
+|accuracy|0.7775|
+|token/query|25514|
+|second/query|15.80|
+

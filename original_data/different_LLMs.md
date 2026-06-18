@@ -1,22 +1,23 @@
 # Different LLMs
 
-deepseek3\.2
+Seed-2.0-pro
 
-||ov\_bot|ov\_bot\_r|ov\_bot\_c|ov\_bot\_rc|
-|---|---|---|---|---|
-|accuracy|0\.813|0\.847|0\.828|0\.858|
-|token/query|59035|24560|58200|23900|
+||deepread|vikingrag|vikingrag-r|vikingrag-rc|kohaku|lightRAG|hippoRAG2|langchain-sql-agent|naiveRAG|
+|---|---|---|---|---|---|---|---|---|---|
+|accuracy|0.8075|0.86|0.83|0.795|0.355|0.735|0.6|0.73|0.54|
+|token/query|57670|15162|12071|7265|1491|30737|3205|31280|1366|
 
-GPT4\.2
+GLM4.7
 
-||ov\_bot|ov\_bot\_r|ov\_bot\_c|ov\_bot\_rc|
-|---|---|---|---|---|
-|accuracy|0\.828|0\.862|0\.842|0\.872|
-|token/query|58500|24200|57200|23800|
+||deepread|vikingrag|vikingrag-r|vikingrag-rc|kohaku|lightRAG|hippoRAG2|langchain-sql-agent|naiveRAG|
+|---|---|---|---|---|---|---|---|---|---|
+|accuracy|0.8275|0.815|0.84|0.775|0.3525|0.6825|0.5725|0.5375|0.5325|
+|token/query|252891|28858|23156|16009|1844|29268|3470|166897|1355|
 
-Seed\-2\.0\-pro
+GPT5.5
 
-||ov\_bot|ov\_bot\_r|ov\_bot\_c|ov\_bot\_rc|
-|---|---|---|---|---|
-|accuracy|0\.821|0\.855|0\.835|0\.865|
-|token/query|58800|24400|57800|24000|
+||deepread|vikingrag|vikingrag-r|vikingrag-rc|kohaku|lightRAG|hippoRAG2|langchain-sql-agent|naiveRAG|
+|---|---|---|---|---|---|---|---|---|---|
+|accuracy|0.78|0.86|0.83|0.827|0.38|0.7|0.53|0.73|0.62|
+|token/query|96095|27497|23400|11798|5366|33196|7770|90922|1365|
+

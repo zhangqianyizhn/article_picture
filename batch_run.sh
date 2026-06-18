@@ -1,0 +1,7 @@
+python3 plot_accuracy_vs_token.py
+python3 plot_impact_of_slice_size.py
+python3 plot_impact_of_doc_nums.py
+python3 plot_impact_of_topk.py
+python3 plot_storage_update_performance.py
+python3 plot_different_llms.py
+python3 plot_retrieval_performance.py

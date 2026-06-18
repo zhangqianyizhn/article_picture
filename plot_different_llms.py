@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
 绘制 Different LLMs 散点图
-1行 × 3列，共3张子图（对应3种模型）
+1行 × 3列，对应3种大模型
 每种方法用不同形状+颜色区分
-x轴：Token / Query，y轴：Accuracy (%)
 """
 
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
 import numpy as np
 import os
 
@@ -15,113 +15,203 @@ plt.rcParams['font.family'] = 'serif'
 plt.rcParams['font.serif'] = ['Times New Roman']
 plt.rcParams['axes.unicode_minus'] = False
 
+
+def format_k(x, pos):
+    """将大数字格式化为 k（千）单位；小于 1000 时直接显示原值。"""
+    if x == 0:
+        return '0'
+    if x < 1000:
+        return f'{x:g}'
+    if x % 1000 == 0:
+        return f'{int(x / 1000)}k'
+    return f'{x / 1000:.1f}k'
+
+
+def parse_different_llms(path):
+    """从 markdown 解析不同 LLM 数据。"""
+    with open(path, 'r') as f:
+        content = f.read()
+
+    blocks = [b.strip() for b in content.split('\n\n') if b.strip()]
+    llms = []
+    methods = None
+    accuracy = {}
+    token_per_query = {}
+
+    current_llm = None
+    for block in blocks:
+        lines = block.split('\n')
+        if not lines[0].startswith('|'):
+            name = lines[0].strip()
+            if name.startswith('#'):
+                continue
+            current_llm = name
+            llms.append(current_llm)
+            accuracy[current_llm] = []
+            token_per_query[current_llm] = []
+            continue
+
+        header = [h.strip() for h in lines[0].split('|')[1:-1]]
+        if methods is None:
+            methods = header[1:]
+
+        for line in lines[2:]:
+            cells = [c.strip() for c in line.split('|')[1:-1]]
+            metric = cells[0]
+            values = [float(c) if c else 0.0 for c in cells[1:]]
+            if metric == 'accuracy':
+                accuracy[current_llm] = [v * 100 for v in values]
+            elif metric == 'token/query':
+                token_per_query[current_llm] = values
+
+    return llms, methods, accuracy, token_per_query
+
+
+def align_ticks_with_limits(ax, axis='y', nbins=5, start_at_zero=True):
+    """让坐标轴边界与刻度线对齐，确保两端有明确刻度值。
+
+    对线性轴：默认将下限设为 0，上限取 nice ceil。
+    对对数轴：使用 LogLocator 保持对数主刻度。
+    """
+    if axis == 'y':
+        vmin, vmax = ax.get_ylim()
+        if ax.get_yscale() == 'log':
+            locator = mticker.LogLocator(base=10, numticks=nbins)
+            ticks = locator.tick_values(vmin, vmax)
+        else:
+            if start_at_zero:
+                vmin = 0
+            locator = mticker.MaxNLocator(nbins=nbins, prune=None)
+            ticks = locator.tick_values(vmin, vmax)
+            ticks = ticks[ticks >= vmin]
+        if len(ticks) == 0:
+            ticks = [vmin, vmax]
+        ax.set_yticks(ticks)
+        ax.set_ylim(ticks[0], ticks[-1])
+    else:
+        vmin, vmax = ax.get_xlim()
+        if start_at_zero and vmin <= 0:
+            vmin = 0
+        locator = mticker.MaxNLocator(nbins=nbins, prune=None)
+        ticks = locator.tick_values(vmin, vmax)
+        ticks = ticks[ticks >= vmin]
+        if len(ticks) == 0:
+            ticks = [vmin, vmax]
+        ax.set_xticks(ticks)
+        ax.set_xlim(ticks[0], ticks[-1])
+
+
 # ==================== 数据定义 ====================
 
-methods = ['ov_bot', 'ov_bot_r', 'ov_bot_c', 'ov_bot_rc']
-method_labels = ['ov-bot', 'ov-bot-r', 'ov-bot-c', 'ov-bot-rc']
+DATA_PATH = 'original_data/different_LLMs.md'
+llms, methods, accuracy, token_per_query = parse_different_llms(DATA_PATH)
 
-models = ['deepseek3.2', 'GPT4.2', 'Seed-2.0-pro']
-
-# accuracy
-accuracy = {
-    'ov_bot':     [0.813,  0.828,  0.821],
-    'ov_bot_r':   [0.847,  0.862,  0.855],
-    'ov_bot_c':   [0.828,  0.842,  0.835],
-    'ov_bot_rc':  [0.858,  0.872,  0.865],
+# 期望的 LLM 顺序与显示标题
+LLM_ORDER = ['GPT5.5', 'Seed-2.0-pro', 'GLM4.7']
+LLM_LABELS = {
+    'GPT5.5': 'GPT-5.5',
+    'Seed-2.0-pro': 'Seed-2.0',
+    'GLM4.7': 'GLM-4.7',
 }
-
-# token/query
-token_per_query = {
-    'ov_bot':     [59035,  58500,  58800],
-    'ov_bot_r':   [24560,  24200,  24400],
-    'ov_bot_c':   [58200,  57200,  57800],
-    'ov_bot_rc':  [23900,  23800,  24000],
-}
+llms = [llm for llm in LLM_ORDER if llm in llms]
 
 # ==================== 绘图配置 ====================
 
-# 颜色配置
-colors = ['#377eb8', '#bae4bc', '#7bccc4', '#43a2ca']
+# 颜色配置（9种方法）
+colors = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd',
+          '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22']
 
-# 形状配置
-markers = ['o', 's', '^', 'D']
+# 形状配置（9种marker）
+markers = ['o', 's', '^', 'D', 'v', 'p', '*', 'h', 'X']
 
 # 点的大小
-marker_size = 100
+marker_size = 80
 
 # 图表整体尺寸
 fig_width = 9
-fig_height = 3.2
+fig_height = 3.4
 
 # 字体大小
-label_fontsize = 11
-title_fontsize = 12
-tick_fontsize = 10
-legend_fontsize = 10
+label_fontsize = 17
+title_fontsize = 17
+tick_fontsize = 17
+legend_fontsize = 17
+legend_y_offset = 1.07  # 图例在图上方的垂直偏移，增大可远离子图
+
+# 子图间距（越小越紧凑，可与 legend_y_offset 一起调节）
+col_gap = 0.03   # 列间距
+row_gap = 0.03   # 行间距（单行情景下不影响）
+
+# 图例紧凑化参数（字体调大时可缩小这些值，避免图例过宽/与子图重叠）
+legend_ncol = 5
+legend_columnspacing = 0.6
+legend_handlelength = 1.0
+legend_handletextpad = 0.25
+legend_labelspacing = 0.25
+legend_markersize = 6
 
 # ==================== 开始绘图 ====================
 
-fig, axes = plt.subplots(1, 3, figsize=(fig_width, fig_height), constrained_layout=True, subplot_kw={'box_aspect': 1/1.414})
+fig, axes = plt.subplots(1, len(llms), figsize=(fig_width, fig_height),
+                         constrained_layout=True,
+                         subplot_kw={'box_aspect': 1/1.414})
+fig.set_constrained_layout_pads(wspace=col_gap, hspace=row_gap)
 
-for col_idx, model in enumerate(models):
-    ax = axes[col_idx]
-    
+axes_flat = axes.flatten()
+
+for col_idx, llm in enumerate(llms):
+    ax = axes_flat[col_idx]
+
     for m_idx, method in enumerate(methods):
-        x = token_per_query[method][col_idx]
-        y = accuracy[method][col_idx]
+        x = token_per_query[llm][m_idx]
+        y = accuracy[llm][m_idx]
         ax.scatter(x, y,
                    color=colors[m_idx],
                    marker=markers[m_idx],
                    s=marker_size,
                    edgecolors='black',
                    linewidths=0.8,
-                   label=method_labels[m_idx] if col_idx == 0 else "",
+                   label=method if col_idx == 0 else "",
                    zorder=3)
-        
-        # 在点旁边标注方法名
-        ax.annotate(method_labels[m_idx],
-                    xy=(x, y),
-                    xytext=(8, 5),
-                    textcoords='offset points',
-                    fontsize=8,
-                    alpha=0.85)
-    
-    # 设置标题
-    ax.set_title(model, fontsize=title_fontsize, fontweight='bold')
-    
-    # 设置轴标签
+
+    # 设置标题（居中）
+    ax.set_title(LLM_LABELS.get(llm, llm), fontsize=title_fontsize, fontweight='bold')
+
     ax.set_xlabel('Token / Query', fontsize=label_fontsize)
     if col_idx == 0:
         ax.set_ylabel('Accuracy (%)', fontsize=label_fontsize)
-    
-    # 刻度字体
+
     ax.tick_params(axis='both', labelsize=tick_fontsize)
-    
-    # 网格
     ax.grid(True, linestyle='--', alpha=0.5, zorder=0)
     ax.set_axisbelow(True)
-    
-    # 自动调整范围，留边距
-    ax.margins(x=0.2, y=0.15)
+
+    # 确保 y 轴顶部、x 轴左右侧有明确刻度
+    ax.set_xlim(left=0)
+    align_ticks_with_limits(ax, axis='x', nbins=4)
+    # Accuracy 统一使用 0-100 百分数刻度
+    ax.set_ylim(0, 100)
+    yticks = np.linspace(0, 100, 6)
+    ax.set_yticks(yticks)
+    ax.set_yticklabels([f'{t:g}' for t in yticks], fontsize=tick_fontsize)
+    # x 轴刻度以 k 为单位显示，避免重叠
+    ax.xaxis.set_major_formatter(mticker.FuncFormatter(format_k))
 
 # 全局图例
-handles = [plt.Line2D([0], [0], marker=markers[i], color='w',
-                      markerfacecolor=colors[i], markeredgecolor='black',
-                      markersize=10, label=method_labels[i])
+handles = [plt.Line2D([0], [0], color=colors[i], marker=markers[i],
+                      markeredgecolor='black', markeredgewidth=0.8,
+                      markersize=legend_markersize, linewidth=0, label=methods[i])
            for i in range(len(methods))]
+fig.legend(handles, methods, loc='upper center', ncol=legend_ncol,
+           fontsize=legend_fontsize, bbox_to_anchor=(0.5, legend_y_offset),
+           frameon=True, fancybox=True,
+           columnspacing=legend_columnspacing,
+           handlelength=legend_handlelength,
+           handletextpad=legend_handletextpad,
+           labelspacing=legend_labelspacing)
 
-fig.legend(handles, method_labels, loc='upper center', ncol=len(methods),
-           fontsize=legend_fontsize, bbox_to_anchor=(0.5, 1.08),
-           frameon=True, fancybox=True, shadow=False)
-
-# 保存
-output_dir = '/Users/zhangqianyi/Desktop/article_pic/result'
-os.makedirs(output_dir, exist_ok=True)
-
-png_path = os.path.join(output_dir, 'different_llms.png')
-plt.savefig(png_path, dpi=300, bbox_inches='tight', facecolor='white')
-print(f"PNG 已保存至: {png_path}")
-
-pdf_path = os.path.join(output_dir, 'different_llms.pdf')
-plt.savefig(pdf_path, bbox_inches='tight', facecolor='white')
-print(f"PDF 已保存至: {pdf_path}")
+# 保存结果
+os.makedirs('result', exist_ok=True)
+fig.savefig('result/different_llms.png', dpi=300, bbox_inches='tight')
+fig.savefig('result/different_llms.pdf', bbox_inches='tight')
+print("PNG 已保存至: result/different_llms.png")
+print("PDF 已保存至: result/different_llms.pdf")

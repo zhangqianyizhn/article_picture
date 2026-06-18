@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-绘制 Impact of Top-K 折线图
-2行 × 3列，共6张子图
-行：FinanceBench, QASPER（2个数据集）
-列：accuracy(%), token/query, time/query(s)（3个指标）
-每条折线代表一种方法，x轴为 topk=5 → topk=10 → topk=20
+绘制 Impact of Top-k 折线图
+1行 × 3列（仅 VersionRAG）
+列：Accuracy (%), Token / Query, Time(s) / Query
+每条线代表一种方法，随 topk=5/10/20 变化
 """
 
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
 import numpy as np
 import os
 
@@ -16,180 +16,198 @@ plt.rcParams['font.family'] = 'serif'
 plt.rcParams['font.serif'] = ['Times New Roman']
 plt.rcParams['axes.unicode_minus'] = False
 
+
+def align_ticks_with_limits(ax, axis='y', nbins=5, start_at_zero=True):
+    """让坐标轴边界与刻度线对齐，确保两端有明确刻度值。
+
+    对线性轴：默认将下限设为 0，上限取 nice ceil。
+    对对数轴：使用 LogLocator 保持对数主刻度。
+    """
+    if axis == 'y':
+        vmin, vmax = ax.get_ylim()
+        if ax.get_yscale() == 'log':
+            locator = mticker.LogLocator(base=10, numticks=nbins)
+            ticks = locator.tick_values(vmin, vmax)
+        else:
+            if start_at_zero:
+                vmin = 0
+            locator = mticker.MaxNLocator(nbins=nbins, prune=None)
+            ticks = locator.tick_values(vmin, vmax)
+            ticks = ticks[ticks >= vmin]
+        if len(ticks) == 0:
+            ticks = [vmin, vmax]
+        ax.set_yticks(ticks)
+        ax.set_ylim(ticks[0], ticks[-1])
+
+
+def parse_impact_param(path, known_conditions):
+    """从 markdown 解析 topk / slice_size 数据。"""
+    with open(path, 'r') as f:
+        content = f.read()
+
+    blocks = [b.strip() for b in content.split('\n\n') if b.strip()]
+    methods = []
+    conditions = known_conditions[:]
+    datasets = None
+    accuracy = {}
+    token_per_query = {}
+    time_per_query = {}
+
+    for block in blocks:
+        lines = block.split('\n')
+        if not lines[0].startswith('|'):
+            name = lines[0].strip()
+            if name.startswith('#'):
+                continue
+            method, condition = name, ''
+            for cond in known_conditions:
+                if name.endswith('_' + cond):
+                    method = name[:-len(cond) - 1]
+                    condition = cond
+                    break
+            if method not in methods:
+                methods.append(method)
+            key = (method, condition)
+            accuracy[key] = []
+            token_per_query[key] = []
+            time_per_query[key] = []
+            continue
+
+        header = [h.strip() for h in lines[0].split('|')[1:-1]]
+        if datasets is None:
+            datasets = header[1:]
+
+        for line in lines[2:]:
+            cells = [c.strip() for c in line.split('|')[1:-1]]
+            metric = cells[0]
+            values = [float(c) if c else 0.0 for c in cells[1:]]
+            if metric == 'accuracy':
+                accuracy[key] = [v * 100 for v in values]
+            elif metric == 'token/query':
+                token_per_query[key] = values
+            elif metric == 'second/query':
+                time_per_query[key] = values
+
+    return methods, conditions, datasets, accuracy, token_per_query, time_per_query
+
+
 # ==================== 数据定义 ====================
 
-methods = ['ov_bot', 'ov_bot_r', 'ov_bot_c', 'ov_bot_rc']
-method_labels = ['ov-bot', 'ov-bot-r', 'ov-bot-c', 'ov-bot-rc']
+DATA_PATH = 'original_data/impact_of_topk.md'
+CONDITIONS = ['topk=5', 'topk=10', 'topk=20']
+(methods, conditions, datasets, accuracy,
+ token_per_query, time_per_query) = parse_impact_param(DATA_PATH, CONDITIONS)
 
-datasets = ['FinanceBench', 'QASPER']
+x_positions = np.arange(len(conditions))
+x_labels = ['K=5', 'K=10', 'K=20']
 
-x_labels = ['topk=5', 'topk=10', 'topk=20']
-x_positions = [0, 1, 2]
 
-# accuracy
-accuracy = {
-    'ov_bot': {
-        'FinanceBench': [0.82,   0.827,  0.833],
-        'QASPER':       [0.806,  0.809,  0.812],
-    },
-    'ov_bot_r': {
-        'FinanceBench': [0.872,  0.867,  0.86],
-        'QASPER':       [0.808,  0.806,  0.804],
-    },
-    'ov_bot_c': {
-        'FinanceBench': [0.815,  0.822,  0.83],
-        'QASPER':       [0.802,  0.806,  0.81],
-    },
-    'ov_bot_rc': {
-        'FinanceBench': [0.865,  0.858,  0.852],
-        'QASPER':       [0.805,  0.804,  0.803],
-    },
-}
+def format_k(x, pos):
+    """将大数字格式化为 k（千）单位。"""
+    if x == 0:
+        return '0'
+    if x < 1000:
+        return f'{x:g}'
+    if x % 1000 == 0:
+        return f'{int(x / 1000)}k'
+    return f'{x / 1000:.1f}k'
 
-# token/query
-token_per_query = {
-    'ov_bot': {
-        'FinanceBench': [46867,  47000,  47292],
-        'QASPER':       [31596,  35600,  39843],
-    },
-    'ov_bot_r': {
-        'FinanceBench': [17788,  18800,  19826],
-        'QASPER':       [16799,  20400,  24230],
-    },
-    'ov_bot_c': {
-        'FinanceBench': [46000,  46500,  47000],
-        'QASPER':       [30800,  35200,  39500],
-    },
-    'ov_bot_rc': {
-        'FinanceBench': [18500,  19200,  20000],
-        'QASPER':       [16200,  19800,  23800],
-    },
-}
-
-# second/query (time/query)
-time_per_query = {
-    'ov_bot': {
-        'FinanceBench': [73.6,   62.0,   51.7],
-        'QASPER':       [52.8,   53.0,   53.2],
-    },
-    'ov_bot_r': {
-        'FinanceBench': [32.7,   32.0,   31.6],
-        'QASPER':       [28.3,   31.0,   34.0],
-    },
-    'ov_bot_c': {
-        'FinanceBench': [68.0,   60.0,   55.0],
-        'QASPER':       [51.5,   52.0,   52.5],
-    },
-    'ov_bot_rc': {
-        'FinanceBench': [31.0,   30.5,   30.0],
-        'QASPER':       [27.5,   30.5,   33.5],
-    },
-}
 
 # ==================== 绘图配置 ====================
 
-# 颜色配置
-colors = ['#377eb8', '#bae4bc', '#7bccc4', '#43a2ca']
+# 颜色配置（3种方法）
+colors = ['#1f77b4', '#ff7f0e', '#2ca02c']
 
-# 形状配置（每个方法一种marker）
-markers = ['o', 's', '^', 'D']
-
-# 线型和线宽
-line_styles = ['-', '-', '-', '-']
-line_width = 2.0
+# 形状配置（3种marker）
+markers = ['o', 's', '^']
 
 # 图表整体尺寸
 fig_width = 9
-fig_height = 5.5
+fig_height = 2.6
 
 # 字体大小
-label_fontsize = 11
-title_fontsize = 12
-tick_fontsize = 10
-legend_fontsize = 10
+label_fontsize = 17
+title_fontsize = 17
+tick_fontsize = 17
+legend_fontsize = 17
+legend_y_offset = 1.11  # 图例在图上方的垂直偏移，增大可远离子图
+
+# 子图间距（越小越紧凑，可与 legend_y_offset 一起调节）
+col_gap = 0.03   # 列间距
+row_gap = 0.03   # 行间距（单行情景下不影响）
 
 # ==================== 开始绘图 ====================
 
-fig, axes = plt.subplots(2, 3, figsize=(fig_width, fig_height), constrained_layout=True, subplot_kw={'box_aspect': 1/1.414})
+fig, axes = plt.subplots(1, 3, figsize=(fig_width, fig_height),
+                         constrained_layout=True,
+                         subplot_kw={'box_aspect': 1/1.414})
+fig.set_constrained_layout_pads(wspace=col_gap, hspace=row_gap)
 
 metrics = [
-    (accuracy,        'Accuracy (%)',   '{:.3f}'),
+    (accuracy,        'Accuracy (%)',   '{:.2f}'),
     (token_per_query, 'Token / Query',  '{:.0f}'),
-    (time_per_query,  'Time / Query (s)', '{:.2f}'),
+    (time_per_query,  'Time(s) / Query', '{:.2f}'),
 ]
 
-for row_idx, dataset in enumerate(datasets):
-    for col_idx, (data_dict, ylabel, fmt) in enumerate(metrics):
-        ax = axes[row_idx, col_idx]
-        
-        for m_idx, method in enumerate(methods):
-            y_values = data_dict[method][dataset]
-            ax.plot(x_positions, y_values,
-                    color=colors[m_idx],
-                    marker=markers[m_idx],
-                    markersize=8,
-                    markeredgecolor='none',
-                    linestyle=line_styles[m_idx],
-                    linewidth=line_width,
-                    label=method_labels[m_idx] if (row_idx == 0 and col_idx == 0) else "",
-                    zorder=3)
-            
-            # 在数据点旁标注数值（差异化右侧偏移避免重叠）
-            text_offsets = [(14, 12), (14, 4), (14, -4), (14, -12), (14, 0)]
-            for idx, (x, y) in enumerate(zip(x_positions, y_values)):
-                dx, dy = text_offsets[m_idx % len(text_offsets)]
-                # 对密集区域微调：如果是中间点且数值接近其他线，额外偏移
-                ax.annotate(fmt.format(y),
-                            xy=(x, y),
-                            xytext=(dx, dy),
-                            textcoords='offset points',
-                            ha='left', va='center',
-                            fontsize=7,
-                            color=colors[m_idx],
-                            fontweight='bold')
-        
-        # 设置x轴
-        ax.set_xticks(x_positions)
-        ax.set_xticklabels(x_labels, fontsize=tick_fontsize)
-        
-        
-        # 设置标题（第一行显示指标名）
-        if row_idx == 0:
-            ax.set_title(ylabel, fontsize=title_fontsize, fontweight='bold')
-        
-        # 美化
-        ax.tick_params(axis='y', labelsize=tick_fontsize)
-        ax.grid(True, linestyle='--', alpha=0.5, zorder=0)
-        ax.set_axisbelow(True)
-        
-        # 自动调整y轴范围
-        ymin, ymax = ax.get_ylim()
-        ax.set_ylim(ymin, ymax * 1.15)
+n_methods = len(methods)
 
-# 数据集名称标注
-for row_idx, dataset in enumerate(datasets):
-    axes[row_idx, 0].set_ylabel(dataset, fontsize=12, fontweight='bold',
-                                rotation=90, va='center', ha='center', labelpad=15)
+dataset = datasets[0]  # VersionRAG
+
+for col_idx, (data_dict, ylabel, fmt) in enumerate(metrics):
+    ax = axes[col_idx]
+
+    for m_idx, method in enumerate(methods):
+        y_values = [data_dict[(method, cond)][0] for cond in conditions]
+        ax.plot(x_positions, y_values,
+                color=colors[m_idx],
+                marker=markers[m_idx],
+                markeredgecolor='none',
+                markersize=8,
+                linewidth=2.5,
+                label=method if col_idx == 0 else "",
+                zorder=2)
+
+    ax.set_xticks(x_positions)
+    ax.set_xticklabels(x_labels, fontsize=tick_fontsize)
+
+    # 子图顶部显示数据集名作为标题（居中）
+    ax.set_title(dataset, fontsize=title_fontsize, fontweight='bold')
+
+    # y 轴左侧显示指标名作为 ylabel
+    ax.set_ylabel(ylabel, fontsize=label_fontsize)
+
+    ax.tick_params(axis='y', labelsize=tick_fontsize)
+    ax.grid(True, linestyle='--', alpha=0.5, zorder=0)
+    ax.set_axisbelow(True)
+
+    ax.set_xlim(x_positions[0], x_positions[-1])
+    if col_idx == 0:
+        # Accuracy 统一使用 0-100 百分数刻度
+        ax.set_ylim(0, 100)
+        yticks = np.linspace(0, 100, 6)
+        ax.set_yticks(yticks)
+        ax.set_yticklabels([f'{t:g}' for t in yticks], fontsize=tick_fontsize)
+    else:
+        ymin, ymax = ax.get_ylim()
+        ax.set_ylim(ymin, ymax * 1.12)
+        align_ticks_with_limits(ax, axis='y', nbins=5)
+
+    # Token / Query 列的 y 轴刻度以 k 为单位显示
+    if col_idx == 1:
+        ax.yaxis.set_major_formatter(mticker.FuncFormatter(format_k))
 
 # 全局图例
-handles = [plt.Line2D([0], [0], color=colors[i], marker=markers[i], 
-                      markeredgecolor='none',
-                      markersize=8, linewidth=2.0, label=method_labels[i]) 
-           for i in range(len(methods))]
-fig.legend(handles, method_labels, loc='upper center', ncol=len(methods), 
-           fontsize=legend_fontsize, bbox_to_anchor=(0.5, 1.02),
+handles = [plt.Line2D([0], [0], color=colors[i], marker=markers[i],
+                      markeredgecolor='none', markersize=8,
+                      linewidth=2.5, label=methods[i])
+           for i in range(n_methods)]
+fig.legend(handles, methods, loc='upper center', ncol=3,
+           fontsize=legend_fontsize, bbox_to_anchor=(0.5, legend_y_offset),
            frameon=True, fancybox=True)
 
-# 保存
-output_dir = '/Users/zhangqianyi/Desktop/article_pic/result'
-os.makedirs(output_dir, exist_ok=True)
-
-png_path = os.path.join(output_dir, 'impact_of_topk.png')
-plt.savefig(png_path, dpi=300, bbox_inches='tight', facecolor='white')
-print(f"PNG 已保存至: {png_path}")
-
-pdf_path = os.path.join(output_dir, 'impact_of_topk.pdf')
-plt.savefig(pdf_path, bbox_inches='tight', facecolor='white')
-print(f"PDF 已保存至: {pdf_path}")
-
-plt.show()
+# 保存结果
+os.makedirs('result', exist_ok=True)
+fig.savefig('result/impact_of_topk.png', dpi=300, bbox_inches='tight')
+fig.savefig('result/impact_of_topk.pdf', bbox_inches='tight')
+print("PNG 已保存至: result/impact_of_topk.png")
+print("PDF 已保存至: result/impact_of_topk.pdf")
