@@ -16,7 +16,7 @@ plt.rcParams['font.family'] = 'serif'
 plt.rcParams['font.serif'] = ['Times New Roman']
 plt.rcParams['axes.unicode_minus'] = False
 
-# 关键：设置 mathtext 使用自定义字体
+# 设置 mathtext 使用自定义字体
 plt.rcParams['mathtext.fontset'] = 'custom'
 plt.rcParams['mathtext.rm'] = 'Times New Roman'          # 罗马体
 plt.rcParams['mathtext.it'] = 'Times New Roman:italic'   # 斜体

@@ -5,3 +5,4 @@ python3 plot_impact_of_topk.py
 python3 plot_storage_update_performance.py
 python3 plot_different_llms.py
 python3 plot_retrieval_performance.py
+python3 plot_impact_combined.py
