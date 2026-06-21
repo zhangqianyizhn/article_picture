@@ -3,7 +3,7 @@
 绘制 Impact of Document Numbers 折线图
 1行 × 3列（仅 VersionRAG）
 列：Accuracy (%), Token / Query, Time(s) / Query
-每条线代表一种方法，随 per_query / 50% / 100% 变化
+每条线代表一种方法，随 only related / 50% / 100% 变化
 """
 
 import matplotlib.pyplot as plt
@@ -18,11 +18,7 @@ plt.rcParams['axes.unicode_minus'] = False
 
 
 def align_ticks_with_limits(ax, axis='y', nbins=5, start_at_zero=True):
-    """让坐标轴边界与刻度线对齐，确保两端有明确刻度值。
-
-    对线性轴：默认将下限设为 0，上限取 nice ceil。
-    对对数轴：使用 LogLocator 保持对数主刻度。
-    """
+    """让坐标轴边界与刻度线对齐，确保两端有明确刻度值。"""
     if axis == 'y':
         vmin, vmax = ax.get_ylim()
         if ax.get_yscale() == 'log':
@@ -124,14 +120,14 @@ markers = ['o', 's', '^', 'D', 'v', 'p', '*', 'h', 'X']
 
 # 图表整体尺寸
 fig_width = 9
-fig_height = 2.8
+fig_height = 2.75
 
 # 字体大小
 label_fontsize = 17
 title_fontsize = 17
-tick_fontsize = 17
+tick_fontsize = 16
 legend_fontsize = 17
-legend_y_offset = 1.12  # 图例在图上方的垂直偏移，增大可远离子图
+legend_y_offset = 1.025  # 图例在图上方的垂直偏移，增大可远离子图
 
 # 图例紧凑化参数（字体调大时可缩小这些值，避免图例过宽/与子图重叠）
 legend_ncol = 5
@@ -141,16 +137,34 @@ legend_handletextpad = 0.25
 legend_labelspacing = 0.25
 legend_markersize = 6
 
-# 子图间距（越小越紧凑，可与 legend_y_offset 一起调节）
-col_gap = 0.03   # 列间距
-row_gap = 0.03   # 行间距（单行情景下不影响）
+# 手动布局参数（figure 坐标 0-1）
+left = 0.05
+right = 0.95
+bottom = 0.08
+n_rows = 1
+n_cols = 3
+row_gap_abs = 0.07
+col_gap_abs = 0.105  # 单行情景下不影响，但保留以便统一
+
+# 子图尺寸：先算宽度，再按物理尺寸保持 1/1.414 比例得到高度
+subplot_width = (right - left - (n_cols - 1) * col_gap_abs) / n_cols
+subplot_height = subplot_width * fig_width / (fig_height * 1.414)
+top = bottom + n_rows * subplot_height + (n_rows - 1) * row_gap_abs
+
+# y 轴标签与坐标轴的距离（越小越贴近 y 轴，越不易侵入相邻子图）
+ylabel_labelpad = 1
 
 # ==================== 开始绘图 ====================
 
-fig, axes = plt.subplots(1, 3, figsize=(fig_width, fig_height),
-                         constrained_layout=True,
-                         subplot_kw={'box_aspect': 1/1.414})
-fig.set_constrained_layout_pads(wspace=col_gap, hspace=row_gap)
+fig = plt.figure(figsize=(fig_width, fig_height))
+axes = np.empty((n_rows, n_cols), dtype=object)
+for r in range(n_rows):
+    for c in range(n_cols):
+        x0 = left + c * (subplot_width + col_gap_abs)
+        if c == 1:
+            x0 += 0.0095
+        y0 = bottom + (n_rows - 1 - r) * (subplot_height + row_gap_abs)
+        axes[r, c] = fig.add_axes([x0, y0, subplot_width, subplot_height])
 
 metrics = [
     (accuracy,        'Accuracy (%)',   '{:.2f}'),
@@ -163,7 +177,7 @@ n_methods = len(methods)
 dataset = datasets[0]  # VersionRAG
 
 for col_idx, (data_dict, ylabel, fmt) in enumerate(metrics):
-    ax = axes[col_idx]
+    ax = axes[0, col_idx]
 
     for m_idx, method in enumerate(methods):
         y_values = [data_dict[(method, cond)][0] for cond in conditions]
@@ -183,7 +197,9 @@ for col_idx, (data_dict, ylabel, fmt) in enumerate(metrics):
     ax.set_title(dataset, fontsize=title_fontsize, fontweight='bold')
 
     # y 轴左侧显示指标名作为 ylabel
-    ax.set_ylabel(ylabel, fontsize=label_fontsize)
+    if ylabel == 'Time(s) / Query':
+        ax.set_ylabel(fmt, fontsize=label_fontsize, labelpad=9)
+    ax.set_ylabel(ylabel, fontsize=label_fontsize, labelpad=ylabel_labelpad)
 
     # Token 和 Time 使用对数刻度，避免数值差异过大导致拥挤
     if col_idx > 0:

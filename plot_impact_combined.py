@@ -127,9 +127,7 @@ tk_x_positions = np.arange(len(tk_conditions))
 tk_x_labels = ['K=1', 'K=10', 'K=100']
 
 sl_x_positions = np.arange(len(sl_conditions))
-sl_x_labels = [r'Lim.=$10^{2}$',
-               r'Lim.=$10^{3}$',
-               r'Lim.=$10^{4}$']
+sl_x_labels = ['Lim.=$10^2$', 'Lim.=$10^3$', 'Lim.=$10^4$']
 
 # 两行共享的列指标信息
 metric_defs = [
@@ -144,16 +142,28 @@ colors = ['#1f77b4', '#ff7f0e', '#2ca02c']
 markers = ['o', 's', '^']
 
 fig_width = 9
-fig_height = 3.7
+fig_height = 4.8
 
 label_fontsize = 17
 title_fontsize = 17
-tick_fontsize = 16
+tick_fontsize = 15
 legend_fontsize = 17
-legend_y_offset = 1.15  # 全局图例在顶部的偏移
+legend_y_offset = 0.95  # 全局图例在顶部的偏移（figure 坐标）
 
-col_gap = 0.03
-row_gap = 0.03
+# 使用 fig.add_axes 手动布局，以下参数精确控制每个子图的位置（figure 坐标 0-1）
+left = 0.05
+right = 0.95
+bottom = 0.08
+row_gap_abs = 0.07
+col_gap_abs = 0.105
+
+n_rows = 2
+n_cols = 3
+# 先按水平空间计算子图宽度，再按物理尺寸保持 1/1.414 比例计算高度
+subplot_width = (right - left - (n_cols - 1) * col_gap_abs) / n_cols
+subplot_height = subplot_width * fig_width / (fig_height * 1.414)
+# top 由子图高度和行间距决定，顶部留白用于放置图例
+top = bottom + n_rows * subplot_height + (n_rows - 1) * row_gap_abs
 
 # 图例紧凑化参数
 legend_ncol = 3
@@ -165,14 +175,22 @@ legend_markersize = 6
 
 # ==================== 开始绘图 ====================
 
-fig, axes = plt.subplots(2, 3, figsize=(fig_width, fig_height),
-                         constrained_layout=True,
-                         subplot_kw={'box_aspect': 1/1.414})
-fig.set_constrained_layout_pads(wspace=col_gap, hspace=row_gap)
+fig = plt.figure(figsize=(fig_width, fig_height))
+axes = np.empty((n_rows, n_cols), dtype=object)
+for r in range(n_rows):
+    for c in range(n_cols):
+        x0 = left + c * (subplot_width + col_gap_abs)
+        if c == 1:
+            x0 += 0.0095
+        y0 = bottom + (n_rows - 1 - r) * (subplot_height + row_gap_abs)
+        axes[r, c] = fig.add_axes([x0, y0, subplot_width, subplot_height])
 
 
-def plot_row(row_idx, x_positions, x_labels, x_rotation, accuracy, token, time):
+def plot_row(row_idx, x_positions, x_labels, x_rotation, accuracy, token, time,
+              x_fontsize=None):
     """绘制一整行（3列指标），与原来单张图的样式保持一致（线性 y 轴）。"""
+    if x_fontsize is None:
+        x_fontsize = tick_fontsize
     data_list = [accuracy, token, time]
     for col_idx, (ylabel, fmt) in enumerate(metric_defs):
         ax = axes[row_idx, col_idx]
@@ -191,10 +209,21 @@ def plot_row(row_idx, x_positions, x_labels, x_rotation, accuracy, token, time):
                     zorder=2)
 
         ax.set_xticks(x_positions)
-        ax.set_xticklabels(x_labels, fontsize=tick_fontsize)
+        ax.set_xticklabels(x_labels, fontsize=x_fontsize,
+                           rotation=x_rotation)
 
-        ax.set_title('VersionRAG', fontsize=title_fontsize, fontweight='bold')
-        ax.set_ylabel(ylabel, fontsize=label_fontsize)
+        # 下行统一标注 x 轴变量 Lim.
+        # if row_idx == 1:
+        #     ax.set_xlabel('Lim.', fontsize=label_fontsize)
+
+        # 标题只在最上面一行显示（避免上下行标题与刻度标签互相挤压）
+        if row_idx == 0:
+            ax.set_title('VersionRAG', fontsize=title_fontsize, fontweight='bold')
+
+        if ylabel == 'Time(s) / Query':
+            ax.set_ylabel(ylabel, fontsize=label_fontsize, labelpad=5)
+        else:
+            ax.set_ylabel(ylabel, fontsize=label_fontsize, labelpad=1)
 
         ax.tick_params(axis='y', labelsize=tick_fontsize)
         ax.grid(True, linestyle='--', alpha=0.5, zorder=0)
@@ -220,7 +249,7 @@ plot_row(0, tk_x_positions, tk_x_labels, 0,
          tk_accuracy, tk_token, tk_time)
 
 # 下行：Slice Size
-plot_row(1, sl_x_positions, sl_x_labels, 20,
+plot_row(1, sl_x_positions, sl_x_labels, 0,
          sl_accuracy, sl_token, sl_time)
 
 # 全局图例（只使用第一列的 label）

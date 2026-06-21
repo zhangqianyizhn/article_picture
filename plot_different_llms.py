@@ -127,16 +127,30 @@ markers = ['o', 's', '^', 'D', 'v', 'p', '*', 'h', 'X']
 marker_size = 80
 
 fig_width = 9
-fig_height = 4.3
+fig_height = 5.3
 
 label_fontsize = 17
 title_fontsize = 17
 tick_fontsize = 17
 legend_fontsize = 17
-legend_y_offset = 1.19
+legend_y_offset = 1.03  # 图例在图上方的垂直偏移
 
-col_gap = 0.01
-row_gap = 0.03
+row_gap_abs = 0.12
+col_gap_abs = 0.07
+
+n_rows = 2
+n_cols = len(llms)
+left = 0.05
+right = 0.95
+bottom = 0.08
+
+# 子图尺寸：先算宽度，再按物理尺寸保持 1/1.414 比例得到高度
+subplot_width = (right - left - (n_cols - 1) * col_gap_abs) / n_cols
+subplot_height = subplot_width * fig_width / (fig_height * 1.414)
+top = bottom + n_rows * subplot_height + (n_rows - 1) * row_gap_abs
+
+# y 轴标签与坐标轴的距离（越小越贴近 y 轴，越不易侵入相邻子图）
+ylabel_labelpad = 2
 
 legend_ncol = 5
 legend_columnspacing = 0.6
@@ -147,10 +161,13 @@ legend_markersize = 6
 
 # ==================== 开始绘图 ====================
 
-fig, axes = plt.subplots(2, len(llms), figsize=(fig_width, fig_height),
-                         constrained_layout=True,
-                         subplot_kw={'box_aspect': 1/1.414})
-fig.set_constrained_layout_pads(wspace=col_gap, hspace=row_gap)
+fig = plt.figure(figsize=(fig_width, fig_height))
+axes = np.empty((n_rows, n_cols), dtype=object)
+for r in range(n_rows):
+    for c in range(n_cols):
+        x0 = left + c * (subplot_width + col_gap_abs)
+        y0 = bottom + (n_rows - 1 - r) * (subplot_height + row_gap_abs)
+        axes[r, c] = fig.add_axes([x0, y0, subplot_width, subplot_height])
 
 for row_idx, (x_data, xlabel, use_format_k) in enumerate([
     (token_per_query, 'Token / Query', True),
@@ -176,12 +193,14 @@ for row_idx, (x_data, xlabel, use_format_k) in enumerate([
             ax.set_title(LLM_LABELS.get(llm, llm), fontsize=title_fontsize, fontweight='bold')
 
         # x 轴标签只在最下面一行显示
-        if row_idx == 1:
-            ax.set_xlabel(xlabel, fontsize=label_fontsize)
+        # if row_idx == 1:
+        #     ax.set_xlabel(xlabel, fontsize=label_fontsize)
+        # else:
+        ax.set_xlabel(xlabel, fontsize=label_fontsize)
 
         # y 轴标签只在最左侧一列显示
         if col_idx == 0:
-            ax.set_ylabel('Accuracy (%)', fontsize=label_fontsize)
+            ax.set_ylabel('Accuracy (%)', fontsize=label_fontsize, labelpad=ylabel_labelpad)
 
         ax.tick_params(axis='both', labelsize=tick_fontsize)
         ax.grid(True, linestyle='--', alpha=0.5, zorder=0)
